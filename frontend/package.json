@@ -1,0 +1,52 @@
+{
+  "name": "republic-explorer-frontend",
+  "version": "1.0.0",
+  "description": "Republic Ecosystem Explorer - Frontend Application",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "format": "prettier --write .",
+    "test": "jest",
+    "export": "next export",
+    "analyze": "ANALYZE=true next build"
+  },
+  "dependencies": {
+    "next": "^14.0.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "typescript": "^5.0.0",
+    "tailwindcss": "^3.3.0",
+    "postcss": "^8.4.24",
+    "autoprefixer": "^10.4.14",
+    "recharts": "^2.7.2",
+    "lucide-react": "^0.263.1",
+    "zustand": "^4.3.8",
+    "@tanstack/react-query": "^4.29.7",
+    "axios": "^1.4.0",
+    "zod": "^3.21.4",
+    "framer-motion": "^10.12.16",
+    "next-seo": "^6.1.0",
+    "clsx": "^1.2.1",
+    "react-hot-toast": "^2.4.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.2.0",
+    "@types/react-dom": "^18.2.0",
+    "@types/node": "^20.1.0",
+    "eslint": "^8.40.0",
+    "eslint-config-next": "^14.0.0",
+    "prettier": "^2.8.8",
+    "@tailwindcss/forms": "^0.5.3",
+    "@tailwindcss/typography": "^0.5.9",
+    "jest": "^29.5.0",
+    "@testing-library/react": "^14.0.0",
+    "@testing-library/jest-dom": "^5.16.5"
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "npm": ">=8.0.0"
+  }
+}
