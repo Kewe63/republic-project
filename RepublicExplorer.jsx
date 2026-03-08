@@ -209,6 +209,7 @@ export default function RepublicExplorer() {
     { id: 'Model Hosting', name: 'Model Hosting', icon: '🧠', count: projects.filter(p => p.category === 'Model Hosting').length },
     { id: 'Data Markets', name: 'Data Markets', icon: '📊', count: projects.filter(p => p.category === 'Data Markets').length },
     { id: 'Research Labs', name: 'Research Labs', icon: '🔬', count: projects.filter(p => p.category === 'Research Labs').length },
+    { id: 'Dev Tools', name: 'Dev Tools', icon: '🛠️', count: projects.filter(p => p.category === 'Dev Tools').length },
   ];
 
   const filteredProjects = useMemo(() => {
@@ -243,19 +244,43 @@ export default function RepublicExplorer() {
     color: ['#3b82f6', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981'][categories.indexOf(cat) - 1]
   }));
 
-  const handleSubmit = (e) => {
+  const [submitting, setSubmitting] = useState(false);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    alert('Proje başarıyla gönderildi! Onay için bekleyiniz.');
-    setFormData({
-      name: '',
-      description: '',
-      category: 'DeFi',
-      website: '',
-      github: '',
-      twitter: '',
-      discord: '',
-    });
-    setShowSubmitForm(false);
+    setSubmitting(true);
+    try {
+      const response = await fetch('/api/v1/projects', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-wallet-address': 'demo-wallet',
+        },
+        body: JSON.stringify({
+          name: formData.name,
+          description: formData.description,
+          category: formData.category,
+          website_url: formData.website || undefined,
+          github_url: formData.github || undefined,
+          twitter_url: formData.twitter || undefined,
+          discord_url: formData.discord || undefined,
+        }),
+      });
+
+      if (!response.ok) {
+        const err = await response.json();
+        alert('Hata: ' + (err.error || JSON.stringify(err.errors)));
+        return;
+      }
+
+      alert('Proje başarıyla gönderildi! Onay için bekleyiniz.');
+      setFormData({ name: '', description: '', category: 'DeFi', website: '', github: '', twitter: '', discord: '' });
+      setShowSubmitForm(false);
+    } catch {
+      alert('Sunucuya bağlanılamadı. Lütfen tekrar deneyin.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -452,16 +477,16 @@ export default function RepublicExplorer() {
 
                   {/* Social Links */}
                   <div className="flex gap-3">
-                    <a href={project.website} className="p-2 bg-slate-700 hover:bg-slate-600 rounded-lg transition">
+                    <a href={project.website} target="_blank" rel="noopener noreferrer" className="p-2 bg-slate-700 hover:bg-slate-600 rounded-lg transition">
                       <Globe size={16} />
                     </a>
-                    <a href={project.github} className="p-2 bg-slate-700 hover:bg-slate-600 rounded-lg transition">
+                    <a href={project.github} target="_blank" rel="noopener noreferrer" className="p-2 bg-slate-700 hover:bg-slate-600 rounded-lg transition">
                       <Github size={16} />
                     </a>
-                    <a href={project.twitter} className="p-2 bg-slate-700 hover:bg-slate-600 rounded-lg transition">
+                    <a href={project.twitter} target="_blank" rel="noopener noreferrer" className="p-2 bg-slate-700 hover:bg-slate-600 rounded-lg transition">
                       <Twitter size={16} />
                     </a>
-                    <a href={project.discord} className="p-2 bg-slate-700 hover:bg-slate-600 rounded-lg transition">
+                    <a href={project.discord} target="_blank" rel="noopener noreferrer" className="p-2 bg-slate-700 hover:bg-slate-600 rounded-lg transition">
                       <MessageCircle size={16} />
                     </a>
                   </div>
@@ -663,9 +688,10 @@ export default function RepublicExplorer() {
               <div className="flex gap-4 pt-6 border-t border-slate-700">
                 <button
                   type="submit"
-                  className="flex-1 px-6 py-3 bg-green-600 hover:bg-green-700 rounded-lg font-bold transition"
+                  disabled={submitting}
+                  className="flex-1 px-6 py-3 bg-green-600 hover:bg-green-700 rounded-lg font-bold transition disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  Gönder
+                  {submitting ? 'Gönderiliyor...' : 'Gönder'}
                 </button>
                 <button
                   type="button"

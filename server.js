@@ -189,16 +189,17 @@ class Database {
 
   // Metrics
   static async getProjectMetrics(projectId, period = '7d') {
-    const timeframe = period === '7d' ? '7 days' : period === '30d' ? '30 days' : '1 day';
-    
+    const allowedPeriods = { '7d': '7 days', '30d': '30 days', '1d': '1 day' };
+    const timeframe = allowedPeriods[period] ?? '7 days';
+
     const query = `
-      SELECT * FROM project_metrics 
-      WHERE project_id = $1 
-      AND recorded_at > NOW() - INTERVAL '${timeframe}'
+      SELECT * FROM project_metrics
+      WHERE project_id = $1
+      AND recorded_at > NOW() - $2::interval
       ORDER BY recorded_at DESC
     `;
 
-    const result = await pool.query(query, [projectId]);
+    const result = await pool.query(query, [projectId, timeframe]);
     return result.rows;
   }
 
@@ -359,7 +360,7 @@ metricsQueue.process(async (job) => {
 setInterval(() => {
   pool.query('SELECT id FROM projects WHERE status = $1', ['approved']).then(result => {
     result.rows.forEach(row => {
-      metricsQueue.add({ projectId: row.id }, { repeat: { every: 3600000 } });
+      metricsQueue.add({ projectId: row.id });
     });
   });
 }, 3600000);
@@ -454,10 +455,12 @@ app.post('/api/v1/projects', async (req, res) => {
     }
 
     // Emit webhook for admin notification
-    await axios.post(process.env.WEBHOOK_URL, {
-      event: 'project.submitted',
-      project: project
-    }).catch(() => {}); // Non-blocking
+    if (process.env.WEBHOOK_URL) {
+      axios.post(process.env.WEBHOOK_URL, {
+        event: 'project.submitted',
+        project: project
+      }).catch(() => {}); // Non-blocking
+    }
 
     res.status(201).json({
       success: true,
@@ -606,21 +609,22 @@ app.get('/api/v1/leaderboard', cacheMiddleware(600), async (req, res) => {
 app.get('/api/v1/trending', cacheMiddleware(600), async (req, res) => {
   try {
     const { period = '7d', limit = 10 } = req.query;
-    
-    const timeframe = period === '7d' ? '7 days' : period === '30d' ? '30 days' : '1 day';
+
+    const allowedPeriods = { '7d': '7 days', '30d': '30 days', '1d': '1 day' };
+    const timeframe = allowedPeriods[period] ?? '7 days';
 
     const query = `
       SELECT p.*, COUNT(v.id) as votes
       FROM projects p
       LEFT JOIN votes v ON p.id = v.project_id AND v.vote = 'approve'
-      AND v.voted_at > NOW() - INTERVAL '${timeframe}'
+      AND v.voted_at > NOW() - $2::interval
       WHERE p.status = 'approved'
       GROUP BY p.id
       ORDER BY votes DESC
       LIMIT $1
     `;
 
-    const result = await pool.query(query, [parseInt(limit)]);
+    const result = await pool.query(query, [parseInt(limit), timeframe]);
 
     res.json({
       trending: result.rows,
